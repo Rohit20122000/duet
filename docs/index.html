@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duet: Claude and GPT working together on Windows</title>
+  <meta name="description" content="Duet is a free, open-source Windows app. Claude and GPT answer your question, check each other and agree on one answer, or one writes your code while the other reviews every change.">
+  <meta name="theme-color" content="#151A2D">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Duet: Claude and GPT working together">
+  <meta property="og:description" content="Ask once. Claude and GPT answer, check each other and agree on one answer. Free and open source for Windows.">
+  <meta property="og:image" content="https://rohit20122000.github.io/duet/assets/social.png">
+  <meta property="og:url" content="https://rohit20122000.github.io/duet/">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    @font-face { font-family: 'Figtree'; src: url('assets/fonts/figtree-latin-wght-normal.woff2') format('woff2'); font-weight: 300 900; font-display: swap; }
+    @font-face { font-family: 'Figtree'; src: url('assets/fonts/figtree-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF, U+20A0-20CF; }
+    @font-face { font-family: 'Bricolage'; src: url('assets/fonts/bricolage-grotesque-latin-standard-normal.woff2') format('woff2'); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
+    @font-face { font-family: 'JetBrains Mono'; src: url('assets/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 100 800; font-display: swap; }
+
+    :root {
+      --bg: #121728;
+      --bg-2: #151A2D;
+      --panel: #1A2034;
+      --raise: #222941;
+      --line: #2E3654;
+      --line-soft: #232A43;
+      --text: #E7EAF6;
+      --muted: #A3ABC8;
+      --faint: #6F789A;
+      --claude: #F2A541;
+      --claude-soft: rgba(242, 165, 65, .13);
+      --gpt: #3CCFB4;
+      --gpt-soft: rgba(60, 207, 180, .12);
+      --meet: #F4F6FF;
+      --ok: #8FD786;
+      --focus: #A9B6FF;
+      --font-ui: 'Figtree', 'Segoe UI', system-ui, sans-serif;
+      --font-display: 'Bricolage', 'Figtree', 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', Consolas, monospace;
+      --wrap: 1160px;
+      --gutter: clamp(20px, 5vw, 48px);
+      --ease: cubic-bezier(.2, .8, .2, 1);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 17px/1.6 var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+    ::selection { background: rgba(169, 182, 255, .3); }
+    .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
+    .skip { position: absolute; left: -999px; top: 8px; background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 8px; z-index: 10; }
+    .skip:focus { left: 12px; }
+
+    /* ---------- header */
+    .top { position: sticky; top: 0; z-index: 5; background: rgba(18, 23, 40, .86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line-soft); }
+    .top .wrap { display: flex; align-items: center; gap: 22px; height: 64px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 700 20px/1 var(--font-display); letter-spacing: -.01em; }
+    .brand svg { width: 32px; height: 23px; }
+    .top nav { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+    .top nav a { text-decoration: none; color: var(--muted); }
+    .top nav a:hover { color: var(--text); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 9px;
+      height: 48px; padding: 0 22px;
+      border-radius: 12px; border: 1px solid var(--line);
+      background: var(--raise); color: var(--text);
+      font: 650 16px/1 var(--font-ui); text-decoration: none; white-space: nowrap;
+      transition: background .15s, border-color .15s, transform .1s;
+    }
+    .btn:hover { border-color: var(--faint); }
+    .btn:active { transform: translateY(1px); }
+    .btn svg { width: 19px; height: 19px; flex: none; }
+    .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .btn.primary:hover { background: #fff; }
+    .btn.small { height: 38px; padding: 0 15px; font-size: 14.5px; border-radius: 10px; }
+
+    /* ---------- hero */
+    .hero { padding: clamp(56px, 9vw, 110px) 0 0; position: relative; overflow: hidden; }
+    .hero h1 {
+      font-family: var(--font-display);
+      font-weight: 750;
+      font-stretch: 82%;
+      font-size: clamp(46px, 8.2vw, 104px);
+      line-height: .95;
+      letter-spacing: -.035em;
+      margin: 0 0 26px;
+      max-width: 16.5ch;
+    }
+    .hero h1 .l2 { display: block; color: var(--muted); font-weight: 650; }
+    .hero .lede { font-size: clamp(18px, 2vw, 21px); color: var(--muted); max-width: 640px; margin: 0 0 32px; line-height: 1.55; }
+    .hero .lede b { color: var(--text); font-weight: 600; }
+    .ctas { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 22px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 14.5px; }
+    .facts li { display: flex; align-items: center; gap: 8px; }
+    .facts svg { width: 16px; height: 16px; color: var(--ok); }
+
+    /* the duet line: two voices converging into one */
+    .converge { margin: clamp(40px, 6vw, 70px) 0 0; position: relative; }
+    .converge svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .converge .v-claude, .converge .v-gpt, .converge .v-one { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+    .converge .v-claude { stroke: var(--claude); }
+    .converge .v-gpt { stroke: var(--gpt); }
+    .converge .v-one { stroke: var(--meet); stroke-width: 7; }
+    .converge .stage { fill: var(--faint); font: 600 15px var(--font-ui); }
+    .converge .stage.end { fill: var(--text); }
+    .converge .who { font: 700 16px var(--font-ui); }
+    .converge .tick { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 5; }
+    .converge .dot { fill: var(--meet); }
+    @media (prefers-reduced-motion: no-preference) {
+      .converge .v-claude, .converge .v-gpt { stroke-dasharray: 1100; stroke-dashoffset: 1100; animation: draw 1.7s var(--ease) .25s forwards; }
+      .converge .v-gpt { animation-delay: .4s; }
+      .converge .v-one { stroke-dasharray: 340; stroke-dashoffset: 340; animation: draw .7s var(--ease) 1.95s forwards; }
+      .converge .dot { opacity: 0; animation: pop .4s var(--ease) 2.5s forwards; }
+      .shot-hero { opacity: 0; transform: translateY(18px); animation: rise .9s var(--ease) 2.1s forwards; }
+    }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+    .converge .dot { transform-box: fill-box; transform-origin: center; }
+
+    .frame {
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--bg-2);
+      overflow: hidden;
+    }
+    .frame img { width: 100%; height: auto; }
+    .shot-hero { margin: 28px 0 0; position: relative; }
+    .shot-hero .frame { border-color: #39426a; }
+
+    /* ---------- sections */
+    section.block { padding: clamp(80px, 11vw, 140px) 0 0; }
+    .kicker { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 15px; font-weight: 600; margin: 0 0 14px; }
+    .kicker .sw { display: inline-flex; }
+    .kicker .sw i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+    .kicker .sw i + i { margin-left: -4px; }
+    h2 {
+      font: 720 clamp(34px, 5vw, 58px)/1.02 var(--font-display);
+      font-stretch: 86%;
+      letter-spacing: -.03em;
+      margin: 0 0 18px;
+      max-width: 18ch;
+    }
+    .intro { color: var(--muted); font-size: 19px; max-width: 660px; margin: 0 0 44px; }
+    .intro a { color: var(--text); text-underline-offset: 3px; }
+    .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 64px); align-items: start; }
+    .split.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+    .split.flip > :first-child { order: 2; }
+
+    /* numbered steps: these are real sequences */
+    ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: flex; flex-direction: column; }
+    ol.steps li { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 16px; padding: 18px 0; border-top: 1px solid var(--line-soft); }
+    ol.steps li:last-child { border-bottom: 1px solid var(--line-soft); }
+    ol.steps li::before {
+      content: counter(s);
+      grid-row: span 2;
+      width: 34px; height: 34px; border-radius: 50%;
+      display: grid; place-items: center;
+      border: 1.5px solid var(--line); color: var(--muted);
+      font: 700 14px var(--font-ui);
+    }
+    ol.steps li.c::before { border-color: var(--claude); color: var(--claude); }
+    ol.steps li.g::before { border-color: var(--gpt); color: var(--gpt); }
+    ol.steps li.both::before { border-color: var(--claude); color: var(--gpt); border-right-color: var(--gpt); border-bottom-color: var(--gpt); }
+    ol.steps li.you::before { border-color: var(--focus); color: var(--focus); }
+    ol.steps li.meet::before { background: var(--meet); border-color: var(--meet); color: var(--bg); }
+    ol.steps b { font-size: 17.5px; font-weight: 650; }
+    ol.steps span { color: var(--muted); font-size: 16px; }
+    .who-c { color: var(--claude); font-weight: 650; }
+    .who-g { color: var(--gpt); font-weight: 650; }
+    .note { color: var(--faint); font-size: 15px; margin-top: 18px; }
+    .shots { display: flex; flex-direction: column; gap: 18px; }
+    .cap { color: var(--faint); font-size: 14px; margin: 10px 2px 0; }
+
+    /* modes */
+    .modes { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); margin-top: 56px; }
+    .modes div { padding: 22px 22px 6px 0; }
+    .modes div + div { padding-left: 22px; border-left: 1px solid var(--line-soft); }
+    .modes h3 { font: 700 19px/1.2 var(--font-display); margin: 0 0 6px; }
+    .modes p { margin: 0; color: var(--muted); font-size: 15.5px; }
+    .modes .calls { display: block; color: var(--faint); font-size: 14px; margin-top: 8px; }
+
+    /* plans table */
+    table.cmp { width: 100%; border-collapse: collapse; font-size: 16px; }
+    table.cmp th, table.cmp td { text-align: left; padding: 16px 18px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+    table.cmp thead th { font-weight: 650; color: var(--muted); font-size: 15px; border-bottom: 1px solid var(--line); }
+    table.cmp thead th.rec { color: var(--text); }
+    table.cmp tbody th { font-weight: 600; width: 26%; color: var(--text); }
+    table.cmp td { color: var(--muted); }
+    table.cmp td.rec { color: var(--text); background: rgba(255, 255, 255, .025); }
+    .tag { display: inline-block; font-size: 12.5px; font-weight: 700; color: var(--ok); background: rgba(143, 215, 134, .13); border-radius: 20px; padding: 2px 9px; margin-left: 8px; vertical-align: 2px; }
+
+    /* security */
+    ul.guards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; }
+    ul.guards li { padding: 18px 0; border-top: 1px solid var(--line-soft); display: grid; grid-template-columns: 26px 1fr; gap: 12px; }
+    ul.guards svg { width: 22px; height: 22px; color: var(--ok); margin-top: 2px; }
+    ul.guards b { display: block; font-weight: 650; margin-bottom: 2px; }
+    ul.guards span { color: var(--muted); font-size: 15.5px; }
+
+    /* gallery */
+    .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .gallery figure { margin: 0; }
+    .gallery figcaption { color: var(--muted); font-size: 15px; margin-top: 10px; }
+
+    /* install */
+    .install ol.steps code, .cmd code { font: 500 14.5px/1.5 var(--font-mono); font-variant-ligatures: none; }
+    .cmd { display: flex; align-items: center; gap: 10px; margin-top: 10px; background: #0F1324; border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 10px 10px 14px; max-width: 100%; }
+    .cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; color: var(--text); }
+    .cmd button { flex: none; border: 1px solid var(--line); background: var(--raise); color: var(--muted); border-radius: 8px; height: 32px; padding: 0 12px; font: 600 13px var(--font-ui); cursor: pointer; }
+    .cmd button:hover { color: var(--text); }
+
+    /* faq */
+    .faq details { border-top: 1px solid var(--line-soft); }
+    .faq details:last-child { border-bottom: 1px solid var(--line-soft); }
+    .faq summary { list-style: none; cursor: pointer; padding: 20px 0; font-weight: 650; font-size: 18px; display: flex; justify-content: space-between; gap: 20px; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: '+'; color: var(--faint); font-weight: 400; font-size: 24px; line-height: 1; transition: transform .2s; }
+    .faq details[open] summary::after { transform: rotate(45deg); }
+    .faq details p { margin: -6px 0 20px; color: var(--muted); max-width: 760px; }
+    .faq a { color: var(--text); text-underline-offset: 3px; }
+
+    /* closing */
+    .closing { text-align: left; padding: clamp(90px, 12vw, 150px) 0 clamp(60px, 8vw, 90px); }
+    .closing h2 { max-width: 16ch; }
+
+    footer { border-top: 1px solid var(--line-soft); padding: 34px 0 46px; color: var(--faint); font-size: 14.5px; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: space-between; }
+    footer p { margin: 0; max-width: 720px; }
+    footer a { color: var(--muted); }
+
+    @media (max-width: 900px) {
+      .split, .split.flip { grid-template-columns: minmax(0, 1fr); }
+      .split.flip > :first-child { order: 0; }
+      .modes { grid-template-columns: 1fr 1fr; }
+      .modes div:nth-child(3) { padding-left: 0; border-left: 0; }
+      ul.guards { grid-template-columns: 1fr 1fr; }
+      .gallery { grid-template-columns: 1fr; }
+      .top nav { display: none; }
+    }
+    @media (max-width: 560px) {
+      body { font-size: 16px; }
+      .modes { grid-template-columns: 1fr; }
+      ul.guards { grid-template-columns: 1fr; }
+      .modes div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line-soft); }
+      .converge .stage { font-size: 40px; }
+      .converge .who { font-size: 40px; }
+      .converge .v-claude, .converge .v-gpt { stroke-width: 11; }
+      .converge .v-one { stroke-width: 14; }
+      .converge .stage.end, .converge .who { display: none; }
+      table.cmp th, table.cmp td { padding: 12px 10px; font-size: 14.5px; }
+      .top .btn.small span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#" aria-label="Duet home">
+        <svg viewBox="0 0 70 50" aria-hidden="true"><defs><clipPath id="m1"><circle cx="25" cy="25" r="24"/></clipPath></defs><circle cx="25" cy="25" r="24" fill="#F2A541"/><circle cx="45" cy="25" r="24" fill="#3CCFB4"/><circle cx="45" cy="25" r="24" fill="#F4F6FF" clip-path="url(#m1)"/></svg>
+        Duet
+      </a>
+      <nav aria-label="Sections">
+        <a href="#smart">How it works</a>
+        <a href="#build">Build</a>
+        <a href="#security">Security</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn small" href="https://github.com/Rohit20122000/duet">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ================= hero ================= -->
+    <section class="hero">
+      <div class="wrap">
+        <h1>Ask once. <span class="l2">Claude and GPT work it out together.</span></h1>
+        <p class="lede">Duet is a free, open-source Windows app that puts both AIs on the same problem. <b>They answer on their own, check each other's work and agree on one answer.</b> Or one writes your code while the other reviews every change.</p>
+        <div class="ctas">
+          <a class="btn primary" href="https://github.com/Rohit20122000/duet/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn" href="https://github.com/Rohit20122000/duet">View the source</a>
+        </div>
+        <ul class="facts">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Free and open source (MIT)</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Uses the Claude and ChatGPT plans you already have</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Windows 10 and 11</li>
+        </ul>
+
+        <div class="converge" aria-hidden="true">
+          <svg viewBox="0 0 1200 214">
+            <line class="tick" x1="250" y1="8" x2="250" y2="190"/>
+            <line class="tick" x1="520" y1="8" x2="520" y2="190"/>
+            <line class="tick" x1="790" y1="8" x2="790" y2="190"/>
+            <text class="who" x="0" y="56" fill="#F2A541">Claude</text>
+            <text class="who" x="0" y="146" fill="#3CCFB4">GPT</text>
+            <path class="v-claude" d="M70 50 C150 50 190 34 250 40 S400 70 520 64 S700 74 790 82 S910 95 960 95"/>
+            <path class="v-gpt" d="M70 140 C150 140 190 156 250 150 S400 118 520 124 S700 112 790 106 S910 95 960 95"/>
+            <path class="v-one" d="M960 95 L1186 95"/>
+            <circle class="dot" cx="1186" cy="95" r="9"/>
+            <text class="stage" x="262" y="206">Answer</text>
+            <text class="stage" x="532" y="206">Check</text>
+            <text class="stage" x="802" y="206">Settle</text>
+            <text class="stage end" x="1010" y="80">One answer</text>
+          </svg>
+        </div>
+        <div class="shot-hero">
+          <div class="frame"><img src="screenshots/chat-verdict.webp" width="1440" height="900" alt="Duet showing a final answer judged by Claude, with a 78% agreement score between Claude and GPT and high confidence." fetchpriority="high"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= why ================= -->
+    <section class="block" id="why">
+      <div class="wrap split">
+        <div>
+          <p class="kicker"><span class="sw"><i style="background:var(--claude)"></i><i style="background:var(--gpt)"></i></span>Why two models</p>
+          <h2>A second opinion catches what one model misses.</h2>
+        </div>
+        <div>
+          <p class="intro" style="margin-bottom:22px">Every AI is confidently wrong sometimes. When two different models answer separately and then check each other, mistakes that one makes are often caught by the other, and when both agree you can trust the answer more.</p>
+          <p class="intro" style="margin-bottom:0">Research backs this up: models that <a href="https://arxiv.org/abs/2305.14325">debate each other's answers</a> get more facts and reasoning right than a single model, and models that <a href="https://arxiv.org/abs/2406.04692">build on each other's answers</a> write better ones. Duet makes that easy to use every day, with the tools you already pay for.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= smart mode ================= -->
+    <section class="block" id="smart">
+      <div class="wrap">
+        <p class="kicker"><span class="sw"><i style="background:var(--claude)"></i><i style="background:var(--gpt)"></i></span>Smart mode</p>
+        <h2>They only argue about what they disagree on.</h2>
+        <p class="intro">A full debate rewrites every answer several times, which burns through your limits. Smart mode checks first. When Claude and GPT already agree, you get the merged answer straight away. When they don't, each defends or concedes just the contested points, in a few lines.</p>
+        <div class="split">
+          <ol class="steps">
+            <li class="both"><b>Both answer on their own</b><span>Neither sees the other's answer, so they can't copy each other.</span></li>
+            <li class="c"><b>A judge checks where they agree</b><span>The judge sees "Answer A" and "Answer B", never which model wrote which, so it can't play favourites.</span></li>
+            <li class="both"><b>They settle the disagreements</b><span>Only if needed: each one keeps or concedes every contested point, with its best reasoning.</span></li>
+            <li class="meet"><b>You get one answer</b><span>With an agreement score, a confidence level, and exactly where they differed and what was decided.</span></li>
+          </ol>
+          <div class="shots">
+            <div class="frame"><img src="screenshots/chat-settle-crop.webp" width="1060" height="608" loading="lazy" alt="Duet listing two points where Claude and GPT disagreed, with each model keeping or conceding its position."></div>
+            <p class="cap">Three model calls when they agree. Six short ones when they don't.</p>
+          </div>
+        </div>
+        <div class="modes">
+          <div><h3>Smart</h3><p>The default. Debates only the points of disagreement.</p><span class="calls">3 to 6 calls</span></div>
+          <div><h3>Quick compare</h3><p>Both answers side by side, nothing more.</p><span class="calls">2 calls</span></div>
+          <div><h3>Deep debate</h3><p>Full reviews of each other's answers, for the hardest questions.</p><span class="calls">5 or more calls</span></div>
+          <div><h3>Writer + critic</h3><p>One writes, the other critiques, the writer revises.</p><span class="calls">3 calls</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= build ================= -->
+    <section class="block" id="build">
+      <div class="wrap">
+        <p class="kicker"><span class="sw"><i style="background:var(--claude)"></i><i style="background:var(--gpt)"></i></span>Build</p>
+        <h2>One writes the code. The other reviews every change.</h2>
+        <p class="intro">Duet drives the real Claude Code and Codex on your PC. Pick a project folder, say what you want, and watch both work side by side. Nothing is built until you approve the plan, and everything can be undone at the end.</p>
+        <div class="split flip">
+          <ol class="steps">
+            <li class="c"><b>Plan</b><span><span class="who-c">Claude</span> reads the project and writes a plan.</span></li>
+            <li class="g"><b>Check the plan</b><span><span class="who-g">GPT</span> looks for gaps and risks before any code exists.</span></li>
+            <li class="you"><b>You approve it</b><span>Edit the plan, ask for changes, or approve and build.</span></li>
+            <li class="c"><b>Build and test</b><span>Your tests run after each round. Failing tests go straight back for a fix.</span></li>
+            <li class="g"><b>Review the diff</b><span>The reviewer only reads. After the first round it sees just the new changes.</span></li>
+            <li class="you"><b>Keep, commit or undo</b><span>A hidden checkpoint means one click puts your folder back exactly as it was.</span></li>
+          </ol>
+          <div class="shots">
+            <div class="frame"><img src="screenshots/build-plan-crop.webp" width="1172" height="856" loading="lazy" alt="Duet build view with a plan written by Claude, checked by GPT, waiting for the user's approval, next to a live activity feed."></div>
+            <div class="frame"><img src="screenshots/build-final-crop.webp" width="1172" height="856" loading="lazy" alt="Duet showing the code changes after GPT approved them, with buttons to keep, commit or undo everything."></div>
+          </div>
+        </div>
+        <p class="note">You can swap roles so GPT builds and Claude reviews. There's also "Review my uncommitted changes", where both models review your own work.</p>
+      </div>
+    </section>
+
+    <!-- ================= plans ================= -->
+    <section class="block" id="plans">
+      <div class="wrap">
+        <p class="kicker"><span class="sw"><i style="background:var(--claude)"></i><i style="background:var(--gpt)"></i></span>Cost</p>
+        <h2>Runs on the plans you already pay for.</h2>
+        <p class="intro">No new subscription, and no per-token bill unless you choose it. Duet talks to Claude and GPT through your signed-in Claude Code and Codex, or through API keys if you prefer.</p>
+        <div style="overflow-x:auto">
+          <table class="cmp">
+            <thead><tr><th></th><th class="rec">Your plans (sign-in)<span class="tag">No extra cost</span></th><th>API keys (optional)</th></tr></thead>
+            <tbody>
+              <tr><th>What you need</th><td class="rec">A Claude plan with Claude Code, and a ChatGPT plan with Codex</td><td>An Anthropic key and an OpenAI key</td></tr>
+              <tr><th>How you pay</th><td class="rec">Included in your plan's limits</td><td>Per token, billed by Anthropic and OpenAI</td></tr>
+              <tr><th>Chat</th><td class="rec">Yes</td><td>Yes, with the fewest tokens per question</td></tr>
+              <tr><th>Building software</th><td class="rec">Yes</td><td>Yes</td></tr>
+              <tr><th>See what you used</th><td class="rec">Usage page, tokens per day and per model</td><td>Usage page, plus an estimated cost</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="split" style="margin-top:56px; align-items:center">
+          <div>
+            <h3 style="font:700 26px/1.15 var(--font-display); margin:0 0 10px">See every token.</h3>
+            <p style="color:var(--muted); margin:0">The Usage page shows tokens per day for each model, which chats and builds used the most, and an estimated cost if you add your API prices. Smart mode, short review rounds and resumed sessions keep the numbers low.</p>
+          </div>
+          <div class="frame"><img src="screenshots/usage-crop.webp" width="1100" height="840" loading="lazy" alt="Duet Usage page with a chart of tokens per day for Claude and GPT, and tables by model and by chat or build."></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= security ================= -->
+    <section class="block" id="security">
+      <div class="wrap">
+        <p class="kicker"><span class="sw"><i style="background:var(--claude)"></i><i style="background:var(--gpt)"></i></span>Security</p>
+        <h2>Locked down by default.</h2>
+        <div class="split" style="align-items:center; margin-bottom:40px"><p class="intro" style="margin:0">Duet runs on your PC and keeps your work there. It has no accounts, no servers of its own and no tracking. It only talks to Anthropic and OpenAI, the same as the tools it drives.</p>
+        <div class="frame"><img src="screenshots/lock-crop.webp" width="680" height="380" loading="lazy" alt="Duet's lock screen asking for a passcode, after a wrong try."></div></div>
+        <ul class="guards">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg><div><b>App lock</b><span>A passcode, never stored. Locks when Windows locks, when the PC sleeps, or when you're away.</span></div></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg><div><b>Encrypted on disk</b><span>API keys and history are protected by Windows and tied to your account.</span></div></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/></svg><div><b>Secret guard</b><span>Hides API keys, tokens and passwords before anything is sent to a model, and warns you if new code contains one.</span></div></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg><div><b>Guardrails for the agents</b><span>The reviewer can only read. The builder can't push to git or wipe drives, Claude Code can't open your .env or key files, and Codex works in its own sandbox.</span></div></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><div><b>Undo everything</b><span>Every build starts from a checkpoint that never touches your branches or history.</span></div></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18"/></svg><div><b>A sealed app</b><span>No web pages load inside it, no camera or microphone access, no developer tools, and a hardened app file.</span></div></li>
+          </ul>
+      </div>
+    </section>
+
+    <!-- ================= gallery ================= -->
+    <section class="block" id="look">
+      <div class="wrap">
+        <h2>Made to be used all day.</h2>
+        <p class="intro">Claude speaks in amber, GPT in teal, and the two colours only meet on a result. Dark and light themes, keyboard shortcuts, and live activity you can follow.</p>
+        <div class="gallery">
+          <figure><div class="frame"><img src="screenshots/chat-start.webp" width="1440" height="900" loading="lazy" alt="Duet's start screen with example questions and the mode picker."></div><figcaption>Pick a mode and ask anything.</figcaption></figure>
+          <figure><div class="frame"><img src="screenshots/light-theme.webp" width="1440" height="900" loading="lazy" alt="Duet in the light theme showing a final answer and the step-by-step debate."></div><figcaption>The light theme.</figcaption></figure>
+          <figure><div class="frame"><img src="screenshots/build-rounds.webp" width="1440" height="900" loading="lazy" alt="Duet build rounds with test results and the reviewer's verdict for each round."></div><figcaption>Every build round, with tests and the review.</figcaption></figure>
+          <figure><div class="frame"><img src="screenshots/build-new.webp" width="1440" height="900" loading="lazy" alt="Duet new build form with a project folder, a description of what to build, and who builds and who reviews."></div><figcaption>Start a build: pick a folder and say what you want.</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= install ================= -->
+    <section class="block install" id="install">
+      <div class="wrap split">
+        <div>
+          <p class="kicker"><span class="sw"><i style="background:var(--claude)"></i><i style="background:var(--gpt)"></i></span>Install</p>
+          <h2>Set up in about ten minutes.</h2>
+          <p class="intro">There's no installer: Duet runs from the folder you unzip it to. Windows may warn you the first time because the app isn't code-signed yet: click <b>More info</b>, then <b>Run anyway</b>.</p>
+          <a class="btn primary" href="https://github.com/Rohit20122000/duet/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            Download the latest release
+          </a>
+        </div>
+        <ol class="steps">
+          <li><b>Download and unzip Duet</b><span>Get the zip from Releases, unzip it anywhere and open <code>Duet.exe</code>.</span></li>
+          <li class="c"><b>Install Claude Code and sign in</b><span>In PowerShell:</span>
+            <div class="cmd" style="grid-column:2"><code>irm https://claude.ai/install.ps1 | iex</code><button type="button" data-copy="irm https://claude.ai/install.ps1 | iex">Copy</button></div>
+            <span style="grid-column:2; margin-top:8px">Then run <code>claude</code> once and sign in with your Claude account.</span></li>
+          <li class="g"><b>Install Codex and sign in</b><span>In PowerShell (needs Node.js):</span>
+            <div class="cmd" style="grid-column:2"><code>npm install -g @openai/codex</code><button type="button" data-copy="npm install -g @openai/codex">Copy</button></div>
+            <span style="grid-column:2; margin-top:8px">Then run <code>codex login</code> and choose <b>Sign in with ChatGPT</b>.</span></li>
+          <li><b>Install Git for Windows</b><span>Needed for building, so every change can be undone. Get it from <a href="https://git-scm.com/download/win">git-scm.com</a>.</span></li>
+          <li class="meet"><b>Open Settings and check</b><span>Both cards should say "found". Then ask your first question.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ================= faq ================= -->
+    <section class="block faq" id="faq">
+      <div class="wrap split">
+        <div>
+          <h2>Questions</h2>
+        </div>
+        <div>
+          <details><summary>Is it really free?</summary><p>Yes. Duet is open source under the MIT licence. You use your own Claude and ChatGPT accounts. With sign-in it runs on your plans' included usage; API keys are optional and billed by Anthropic and OpenAI.</p></details>
+          <details><summary>Which models does it use?</summary><p>Whatever your Claude Code and Codex are set to, or any model you name in Settings, such as <code>opus</code> or <code>sonnet</code> for Claude. With API keys, Duet loads the list of models your keys can use.</p></details>
+          <details><summary>Will it use up my plan limits?</summary><p>It uses more than asking one model, because two models are working. Smart mode is designed to keep that low: it stops after three calls when they agree, and the Usage page shows exactly where your tokens went. If you hit a plan limit, that model pauses until the limit resets; you are not charged.</p></details>
+          <details><summary>Can the AI break my project?</summary><p>Duet saves a checkpoint before every build, and "Undo everything" puts the folder back exactly as it was. The reviewer can only read, and the builder can't push to git or run destructive commands. You approve the plan before any code is written.</p></details>
+          <details><summary>Does my data go anywhere else?</summary><p>Only to Anthropic and OpenAI, to get answers. Duet has no servers, accounts or tracking. History and keys stay encrypted on your PC, and the secret guard hides passwords and keys before anything is sent.</p></details>
+          <details><summary>Mac or Linux?</summary><p>Duet is built and tested for Windows. It's an Electron app, so the code runs on macOS and Linux too, and you can run it from source with <code>npm start</code>. Contributions to package it for other systems are welcome.</p></details>
+          <details><summary>Is this made by Anthropic or OpenAI?</summary><p>No. Duet is an independent open-source project, not affiliated with or endorsed by either company. Their terms of use apply to your accounts.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= closing ================= -->
+    <section class="closing">
+      <div class="wrap">
+        <h2>Two minds on every problem. Yours stays in charge.</h2>
+        <div class="ctas" style="margin-top:28px">
+          <a class="btn primary" href="https://github.com/Rohit20122000/duet/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn" href="https://github.com/Rohit20122000/duet">Star it on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Duet is an independent open-source project. It is not affiliated with, endorsed by or sponsored by Anthropic or OpenAI. Claude, Claude Code, ChatGPT, GPT and Codex are trademarks of their owners.</p>
+      <p><a href="https://github.com/Rohit20122000/duet">Source on GitHub</a> &nbsp; <a href="https://github.com/Rohit20122000/duet/blob/main/LICENSE">MIT licence</a> &nbsp; <a href="https://github.com/Rohit20122000/duet/issues">Report an issue</a></p>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('[data-copy]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () {
+          b.textContent = 'Copied';
+          setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

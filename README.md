@@ -1,5 +1,9 @@
 # Duet
 
+![Duet: Ask once. Claude and GPT work it out together.](docs/assets/social.png)
+
+**[Website](https://rohit20122000.github.io/duet/)** · **[Download for Windows](../../releases/latest)**
+
 **Claude and GPT working together on Windows.** Ask once and get one answer both models agree on, or describe some software and let one model build it while the other reviews every change.
 
 ![Duet chat: the final answer with an agreement score](docs/screenshots/chat-verdict.png)
@@ -38,9 +42,13 @@ npm run package:win     # builds dist/Duet-win32-x64/Duet.exe and a zip
 
 | Smart mode: they only debate what they disagree on | Approve the plan before anything is built |
 |---|---|
-| ![Smart mode](docs/screenshots/smart-mode.png) | ![Build plan approval](docs/screenshots/build-plan.png) |
+| ![Smart mode](docs/screenshots/chat-settle.png) | ![Build plan approval](docs/screenshots/build-plan.png) |
 | **Keep, commit or undo at the end** | **Usage: tokens per day, per model, per chat or build** |
 | ![Build final](docs/screenshots/build-final.png) | ![Usage](docs/screenshots/usage.png) |
+| **Pick a mode and ask anything** | **Light theme** |
+| ![Start screen](docs/screenshots/chat-start.png) | ![Light theme](docs/screenshots/light-theme.png) |
+| **Every build round, with tests and the review** | **App lock** |
+| ![Build rounds](docs/screenshots/build-rounds.png) | ![Lock screen](docs/screenshots/lock.png) |
 
 ## How it chooses a connection
 
