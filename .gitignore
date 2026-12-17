@@ -1,0 +1,8 @@
+node_modules/
+dist/
+shots/
+*.log
+.env
+.env.*
+*.pem
+*.key

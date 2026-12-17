@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duet</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true" data-mark></span>
+        <span class="brand-name">Duet</span>
+      </div>
+      <div class="titlebar-center" id="titlebarCenter"></div>
+    </header>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="side-actions">
+        <button class="side-new" id="newChatBtn" data-view="chat"><span class="ico" data-icon="chat"></span>New chat</button>
+        <button class="side-new" id="newBuildBtn" data-view="build"><span class="ico" data-icon="code"></span>New build</button>
+      </div>
+      <div class="side-filter" role="tablist" aria-label="History filter">
+        <button role="tab" class="on" data-filter="all">All</button>
+        <button role="tab" data-filter="chat">Chats</button>
+        <button role="tab" data-filter="task">Builds</button>
+      </div>
+      <nav class="history" id="history" aria-label="History"></nav>
+      <div class="side-foot">
+        <button class="side-settings" id="settingsBtn"><span class="ico" data-icon="settings"></span>Settings</button>
+        <button class="side-settings" id="usageBtn"><span class="ico" data-icon="chart"></span>Usage</button>
+        <span class="grow"></span>
+        <button class="side-lock" id="lockBtn" title="Lock Duet" hidden><span class="ico" data-icon="lock"></span></button>
+        <div class="conn" id="connStatus" title="Connection status"></div>
+      </div>
+    </aside>
+
+    <main class="main" id="main"></main>
+  </div>
+  <div class="lock-screen" id="lockScreen" hidden></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="vendor/marked.umd.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="vendor/highlight.min.js"></script>
+  <script src="ui.js"></script>
+  <script src="views/chat.js"></script>
+  <script src="views/build.js"></script>
+  <script src="views/settings.js"></script>
+  <script src="views/usage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
